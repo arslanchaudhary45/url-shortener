@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat"><div class="label">Total</div><div class="value">{{ stats.total }}</div></div>
+  {% if status_field %}
+  {% for s in statuses %}
+  <div class="stat"><div class="label">{{ s|title }}</div><div class="value">{{ stats.get(s, 0) }}</div></div>
+  {% endfor %}
+  {% endif %}
+  <div class="stat"><div class="label">Total clicks</div><div class="value">{{ total_clicks }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Add {{ entity }}</h2>
+  <form method="post" action="{{ url_for('add') }}">
+    <div class="form-row">
+      {% for f in fields %}
+      {% if f.kind not in ('list',) %}
+      <div class="field">
+        <label for="{{ f.name }}">{{ f.label or f.name }}</label>
+        {% if f.kind == 'choice' %}
+        <select id="{{ f.name }}" name="{{ f.name }}">
+          {% if not f.required %}<option value="">-- any --</option>{% endif %}
+          {% for c in f.choices %}<option value="{{ c }}" {{ 'selected' if f.default == c else '' }}>{{ c }}</option>{% endfor %}
+        </select>
+        {% elif f.kind == 'text' %}
+        <textarea id="{{ f.name }}" name="{{ f.name }}" rows="2"></textarea>
+        {% elif f.kind == 'date' %}
+        <input type="date" id="{{ f.name }}" name="{{ f.name }}">
+        {% elif f.kind in ('int', 'float') %}
+        <input type="number" id="{{ f.name }}" name="{{ f.name }}" step="{{ '1' if f.kind == 'int' else '0.01' }}" {{ 'min=0' if f.min is not none else '' }}>
+        {% elif f.kind == 'bool' %}
+        <input type="checkbox" id="{{ f.name }}" name="{{ f.name }}" {{ 'checked' if f.default else '' }}>
+        {% elif f.kind == 'email' %}
+        <input type="email" id="{{ f.name }}" name="{{ f.name }}">
+        {% elif f.kind == 'url' %}
+        <input type="url" id="{{ f.name }}" name="{{ f.name }}" placeholder="https://example.com">
+        {% else %}
+        <input type="text" id="{{ f.name }}" name="{{ f.name }}" {{ 'required' if f.required else '' }}>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <button class="btn" type="submit">Add {{ entity }}</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>{{ plural|title }}</h2>
+  <form method="get" action="{{ url_for('index') }}" style="margin-bottom: 12px;">
+    <div class="form-row">
+      <div class="field">
+        <label for="search">Search</label>
+        <input type="text" id="search" name="search" value="{{ search }}" placeholder="Search...">
+      </div>
+      {% if status_field %}
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">All</option>
+          {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if status == s else '' }}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% for f in fields %}
+      {% if f.kind == 'choice' and f.name != status_field %}
+      <div class="field">
+        <label for="f-{{ f.name }}">{{ f.label or f.name }}</label>
+        <select id="f-{{ f.name }}" name="{{ f.name }}">
+          <option value="">All</option>
+          {% for c in f.choices %}<option value="{{ c }}" {{ 'selected' if filters.get(f.name) == c else '' }}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <button class="btn secondary" type="submit">Filter</button>
+    <a class="btn secondary" href="{{ url_for('index') }}">Clear</a>
+  </form>
+  {% if top_links %}
+  <h3>Most clicked</h3>
+  <ul>
+    {% for l in top_links %}
+    <li><strong>{{ l.code }}</strong> — {{ l.clicks }} click(s): {{ l.title or l.url }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if records %}
+  <table>
+    <thead>
+      <tr><th>#</th>
+      {% for f in fields %}{% if f.kind not in ('text', 'list') %}<th>{{ f.label or f.name }}</th>{% endif %}{% endfor %}
+      {% if status_field %}<th>Status</th>{% endif %}
+      <th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for r in records %}
+      <tr>
+        <td>{{ r.id }}</td>
+        {% for f in fields %}{% if f.kind not in ('text', 'list') %}
+        <td>{% if f.kind == 'float' %}<span class="num">{{ '%.2f'|format(r[f.name]) if r[f.name] is not none else '&ndash;' }}</span>{% elif f.kind == 'bool' %}{{ 'Yes' if r[f.name] else 'No' }}{% else %}{{ r[f.name] if r[f.name] is not none else '&ndash;' }}{% endif %}</td>
+        {% endif %}{% endfor %}
+        {% if status_field %}<td><span class="badge {{ r.status_badge }}">{{ r.status_label }}</span></td>{% endif %}
+        <td>
+          <div class="btn-row">
+            <a class="btn small secondary" href="{{ url_for('edit_form', record_id=r.id) }}">Edit</a>
+            <button class="btn small secondary" type="button" data-copy="{{ request.host_url }}{{ r.code }}">Copy short link</button>
+            <form class="inline" method="post" action="{{ url_for('delete', record_id=r.id) }}">
+              <button class="btn small danger" type="submit" data-confirm="Delete record #{{ r.id }}?">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No records found. Add your first one above.</p>
+  {% endif %}
+</div>
+{% endblock %}

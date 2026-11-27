@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <h2>Edit record #{{ record.id }}</h2>
+  <form method="post" action="{{ url_for('edit', record_id=record.id) }}">
+    <div class="form-row">
+      {% for f in fields %}
+      {% if f.kind != 'list' %}
+      <div class="field">
+        <label for="{{ f.name }}">{{ f.label or f.name }}</label>
+        {% if f.kind == 'choice' %}
+        <select id="{{ f.name }}" name="{{ f.name }}">
+          {% if not f.required %}<option value="">-- none --</option>{% endif %}
+          {% for c in f.choices %}<option value="{{ c }}" {{ 'selected' if record[f.name] == c else '' }}>{{ c }}</option>{% endfor %}
+        </select>
+        {% elif f.kind == 'text' %}
+        <textarea id="{{ f.name }}" name="{{ f.name }}" rows="2">{{ record[f.name] or '' }}</textarea>
+        {% elif f.kind == 'date' %}
+        <input type="date" id="{{ f.name }}" name="{{ f.name }}" value="{{ record[f.name] or '' }}">
+        {% elif f.kind in ('int', 'float') %}
+        <input type="number" id="{{ f.name }}" name="{{ f.name }}" step="{{ '1' if f.kind == 'int' else '0.01' }}" value="{{ record[f.name] if record[f.name] is not none else '' }}">
+        {% elif f.kind == 'bool' %}
+        <input type="checkbox" id="{{ f.name }}" name="{{ f.name }}" {{ 'checked' if record[f.name] else '' }}>
+        {% elif f.kind == 'email' %}
+        <input type="email" id="{{ f.name }}" name="{{ f.name }}" value="{{ record[f.name] or '' }}">
+        {% elif f.kind == 'url' %}
+        <input type="url" id="{{ f.name }}" name="{{ f.name }}" value="{{ record[f.name] or '' }}">
+        {% else %}
+        <input type="text" id="{{ f.name }}" name="{{ f.name }}" value="{{ record[f.name] or '' }}">
+        {% endif %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <button class="btn" type="submit">Save changes</button>
+    <a class="btn secondary" href="{{ url_for('index') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}
